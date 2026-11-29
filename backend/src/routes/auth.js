@@ -262,10 +262,15 @@ router.patch('/me/fcm-token',
       if (!/^Expo(nent)?PushToken\[[^\]]+\]$/.test(fcmToken)) {
         return res.status(422).json({ error: 'Invalid Expo push token format' });
       }
-      // Disassociate this push token from any other accounts so managers never inherit guard check-call notifications
-      await User.updateMany({ fcmToken, _id: { $ne: req.user._id } }, { $set: { fcmToken: null } });
+      // If a guard signs in on this device, remove token from managers/admins (and vice-versa)
+      // to ensure manager vs guard alert streams are strictly isolated without breaking test guard switching.
+      if (req.user.role === 'guard') {
+        await User.updateMany({ fcmToken, role: { $in: ['manager', 'admin', 'superadmin'] } }, { $set: { fcmToken: null } });
+      } else {
+        await User.updateMany({ fcmToken, role: 'guard' }, { $set: { fcmToken: null } });
+      }
       await User.findByIdAndUpdate(req.user._id, { fcmToken });
-      console.info(`[Push] Expo token registered for user ${req.user._id}`);
+      console.info(`[Push] Expo token registered for user ${req.user._id} (${req.user.role})`);
     } else {
       await User.findByIdAndUpdate(req.user._id, { fcmToken: null });
       console.info(`[Push] Expo token cleared for user ${req.user._id}`);

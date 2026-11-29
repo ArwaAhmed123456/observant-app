@@ -11,6 +11,7 @@ import {
   User, Lock, Bell, LogOut, ChevronRight, Shield,
   MapPin, Eye, EyeOff, CheckCircle, AlertCircle, Trash2, AlertTriangle,
 } from 'lucide-react-native';
+import { registerPushNotifications, sendLocalTestNotification } from '../../services/pushNotifications';
 
 export function ProfileScreen() {
   const { currentUser, sites, logout, shiftSessions, checkCalls, patrolSessions, updatePassword, deleteAccount, addAlert } = useApp();
@@ -31,6 +32,22 @@ export function ProfileScreen() {
   const [notifCheckCall, setNotifCheckCall] = useState(true);
   const [notifPatrol, setNotifPatrol]       = useState(true);
   const [notifShift, setNotifShift]         = useState(true);
+  const [pushTesting, setPushTesting]       = useState(false);
+
+  const handleTestPush = async () => {
+    setPushTesting(true);
+    try {
+      const ok = await registerPushNotifications(true);
+      if (ok) {
+        await sendLocalTestNotification();
+        Alert.alert('Push Notifications Active', 'Your device is successfully connected to Observant push alerts. A test alert was just dispatched to your screen.', [{ text: 'OK' }]);
+      }
+    } catch (e) {
+      Alert.alert('Notification Error', e.message, [{ text: 'OK' }]);
+    } finally {
+      setPushTesting(false);
+    }
+  };
 
   const [logoutModal, setLogoutModal] = useState(false);
 
@@ -105,7 +122,23 @@ export function ProfileScreen() {
         <View style={styles.infoCard}>
           <NotifRow label="Check Call reminders" value={notifCheckCall} onChange={setNotifCheckCall} />
           <NotifRow label="Patrol prompts"        value={notifPatrol}   onChange={setNotifPatrol}   />
-          <NotifRow label="Shift reminders"       value={notifShift}    onChange={setNotifShift} last/>
+          <NotifRow label="Shift reminders"       value={notifShift}    onChange={setNotifShift} />
+          <TouchableOpacity
+            style={[styles.actionRow, styles.actionLast, { paddingTop: 12, paddingBottom: 12 }]}
+            onPress={handleTestPush}
+            disabled={pushTesting}
+          >
+            <View style={styles.actionLeft}>
+              <View style={[styles.actionIcon, { backgroundColor: P.amberSubtle }]}>
+                {pushTesting ? <ActivityIndicator size="small" color={P.amber} /> : <Bell size={15} color={P.amber} />}
+              </View>
+              <View>
+                <Text style={styles.actionLabel}>Sync & Test Push Alerts</Text>
+                <Text style={{ fontSize: 11, color: P.t3, marginTop: 1 }}>Verify sound, vibration & device token</Text>
+              </View>
+            </View>
+            <ChevronRight size={16} color={P.t3} />
+          </TouchableOpacity>
         </View>
 
         {/* Account actions */}

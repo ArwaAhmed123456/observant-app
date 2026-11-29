@@ -135,6 +135,7 @@ export function AppProvider({ children }) {
             setters[key]?.(value);
           });
           setCurrentUser(user);
+          registerPushNotifications().catch(() => {});
           const activeShift = snapshot.shiftSessions.find(session => session.guardId === user.id && !session.bookedOffAt);
           const pendingCall = snapshot.checkCalls.find(call => call.guardId === user.id && !call.response);
           const activePatrolRecord = snapshot.patrolSessions.find(patrol => patrol.guardId === user.id && patrol.status === 'in_progress');
@@ -930,6 +931,7 @@ export function AppProvider({ children }) {
       setShiftEndWarning(false);
       // Server worker creates hourly calls and expires them even if the app is closed.
       startShiftEndTimer(session);
+      registerPushNotifications().catch(() => {});
       return session;
     }
     const allSessions = await load(KEYS.SHIFT_SESSIONS) || [];
