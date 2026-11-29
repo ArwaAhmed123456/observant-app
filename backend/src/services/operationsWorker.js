@@ -161,7 +161,7 @@ async function fireDueRandomPrompts(now = new Date()) {
       { _id: session._id },
       {
         $set: {
-          randomPromptCount: sessionCount + 1,
+          randomPromptCount: nextPrompt ? 1 : 2,
           nextRandomPromptAt: nextPrompt
         }
       }
@@ -183,6 +183,7 @@ async function scheduleMissingRandomPrompts(now = new Date()) {
   const sessions = await ShiftSession.find({
     bookedOffAt: null,
     nextRandomPromptAt: null,
+    $or: [{ randomPromptCount: { $lt: 2 } }, { randomPromptCount: { $exists: false } }]
   }).limit(100);
 
   for (const session of sessions) {

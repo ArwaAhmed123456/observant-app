@@ -105,7 +105,7 @@ const fs = require('fs');
 const adminDistPath = path.resolve(__dirname, '../../admin-portal/dist');
 if (fs.existsSync(adminDistPath)) {
   app.use(express.static(adminDistPath));
-  app.get('*', (req, res, next) => {
+  app.use((req, res, next) => {
     if (req.path.startsWith('/api') || req.path === '/health') return next();
     res.sendFile(path.join(adminDistPath, 'index.html'));
   });
