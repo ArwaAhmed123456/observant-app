@@ -82,6 +82,7 @@ app.get('/health', (req, res) => {
     status: ready ? 'ok' : 'unavailable',
     database: ready ? 'connected' : 'disconnected',
     timestamp: new Date().toISOString(),
+    version: '1.0.2-locked',
   });
 });
 
