@@ -10,7 +10,7 @@
  */
 const router = require('express').Router();
 const { body } = require('express-validator');
-const { ShiftSession, ShiftRoster, PatrolSession, User, Site, Alert } = require('../models');
+const { ShiftSession, ShiftRoster, PatrolSession, RandomPromptLog, User, Site, Alert } = require('../models');
 const { authenticate, requireRole } = require('../middleware/auth');
 const validate = require('../middleware/validate');
 const asyncHandler = require('../utils/asyncHandler');
