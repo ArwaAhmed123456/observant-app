@@ -1,4 +1,4 @@
-const { ShiftSession, ShiftRoster, CheckCall, RandomPromptLog, PatrolSession, User, Site, Alert } = require('../models');
+const { ShiftSession, ShiftRoster, CheckCall, RandomPromptLog, PatrolSession, PatrolCheckpoint, User, Site, Alert } = require('../models');
 const { createAlert } = require('./alertService');
 const { sendPush } = require('./fcm');
 const { sendRoutinePatrolDigests } = require('./routineDigest');
@@ -481,6 +481,7 @@ function startOperationsWorker() {
       await scheduleMissingRandomPrompts(now).catch(e => console.error('[OpsWorker] scheduleMissingRandomPrompts error:', e.message));
       await fireDueRandomPrompts(now).catch(e => console.error('[OpsWorker] fireDueRandomPrompts error:', e.message));
       await warnShiftsEndingSoon(now).catch(e => console.error('[OpsWorker] warnShiftsEndingSoon error:', e.message));
+      await sendHourlyPatrolReminders(now).catch(e => console.error('[OpsWorker] sendHourlyPatrolReminders error:', e.message));
       await alertIgnoredPrompts(now).catch(e => console.error('[OpsWorker] alertIgnoredPrompts error:', e.message));
       await sendRoutinePatrolDigests(now).catch(e => console.error('[OpsWorker] sendRoutinePatrolDigests error:', e.message));
     } catch (error) {
@@ -492,4 +493,80 @@ function startOperationsWorker() {
   tick();
 }
 
-module.exports = { startOperationsWorker, fireDueCheckCalls, expireCheckCalls, checkLateArrivals, checkOverdueSignOuts, fireDueRandomPrompts, scheduleMissingCheckCalls, scheduleMissingRandomPrompts, warnShiftsEndingSoon, alertIgnoredPrompts };
+// Notify active guards at the start of each hour (HH:01–HH:10) when an hourly patrol is due.
+// Strictly guards-only: creates no manager alerts and sends no notifications to managers.
+async function sendHourlyPatrolReminders(now = new Date()) {
+  const minute = now.getMinutes();
+  if (minute < 1 || minute > 10) return;
+
+  const hourStart = new Date(now);
+  hourStart.setMinutes(0, 0, 0);
+
+  const sessions = await ShiftSession.find({
+    bookedOffAt: null,
+    $or: [
+      { lastHourlyPatrolNotifiedAt: null },
+      { lastHourlyPatrolNotifiedAt: { $exists: false } },
+      { lastHourlyPatrolNotifiedAt: { $lt: hourStart } },
+    ],
+  }).limit(100);
+
+  for (const session of sessions) {
+    if (session.scheduledEndAt && (new Date(session.scheduledEndAt).getTime() - now.getTime()) < 15 * 60 * 1000) {
+      continue;
+    }
+    if (session.bookedOnAt && (now.getTime() - new Date(session.bookedOnAt).getTime()) < 2 * 60 * 1000) {
+      continue;
+    }
+
+    const hasCheckpoints = await PatrolCheckpoint.exists({
+      organisationId: session.organisationId,
+      siteId: session.siteId,
+      active: true,
+    });
+    if (!hasCheckpoints) continue;
+
+    const alreadyPatrolling = await PatrolSession.exists({
+      shiftSessionId: session._id,
+      $or: [{ status: 'in_progress' }, { startedAt: { $gte: hourStart } }],
+    });
+    if (alreadyPatrolling) {
+      await ShiftSession.updateOne({ _id: session._id }, { $set: { lastHourlyPatrolNotifiedAt: now } });
+      continue;
+    }
+
+    const recentSurprise = await RandomPromptLog.exists({
+      shiftSessionId: session._id,
+      triggeredAt: { $gte: new Date(now.getTime() - 15 * 60 * 1000) },
+    });
+    if (recentSurprise) {
+      await ShiftSession.updateOne({ _id: session._id }, { $set: { lastHourlyPatrolNotifiedAt: now } });
+      continue;
+    }
+
+    const claimed = await ShiftSession.updateOne(
+      {
+        _id: session._id,
+        bookedOffAt: null,
+        $or: [
+          { lastHourlyPatrolNotifiedAt: null },
+          { lastHourlyPatrolNotifiedAt: { $exists: false } },
+          { lastHourlyPatrolNotifiedAt: { $lt: hourStart } },
+        ],
+      },
+      { $set: { lastHourlyPatrolNotifiedAt: now } }
+    );
+    if (!claimed.modifiedCount) continue;
+
+    const guard = await User.findOne({ _id: session.guardId, role: 'guard' }).select('fcmToken role');
+    if (guard?.fcmToken && guard.role === 'guard') {
+      await sendPush([guard.fcmToken], {
+        title: 'Hourly patrol reminder',
+        body: 'Start your hourly site patrol and complete your assigned checkpoints.',
+        data: { type: 'hourly_patrol_due', shiftSessionId: session._id.toString() },
+      });
+    }
+  }
+}
+
+module.exports = { startOperationsWorker, fireDueCheckCalls, expireCheckCalls, checkLateArrivals, checkOverdueSignOuts, fireDueRandomPrompts, scheduleMissingCheckCalls, scheduleMissingRandomPrompts, warnShiftsEndingSoon, sendHourlyPatrolReminders, alertIgnoredPrompts };
