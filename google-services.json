@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "223790977070",
+    "project_id": "observant-security-app",
+    "storage_bucket": "observant-security-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:223790977070:android:96e32e1af0a53a757acfbf",
+        "android_client_info": {
+          "package_name": "com.observantsecurity.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDnG3TNfyUkFkLIt1a0EbL640amSTp0r-M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

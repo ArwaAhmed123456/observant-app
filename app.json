@@ -9,6 +9,7 @@
     "userInterfaceStyle": "light",
     "android": {
       "package": "com.observantsecurity.app",
+      "googleServicesFile": "./google-services.json",
       "versionCode": 3,
       "usesCleartextTraffic": true,
       "softwareKeyboardLayoutMode": "pan",
