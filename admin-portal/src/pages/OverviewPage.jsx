@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 
-const API = (import.meta.env.VITE_API_URL || 'https://observant-api-zl49.onrender.com').replace(/\/$/, '');
+const API = (import.meta.env.VITE_API_URL || 'https://observant-api-vhun.onrender.com').replace(/\/$/, '');
 
 function Icon({ name, size = 18 }) {
   const common = { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' };

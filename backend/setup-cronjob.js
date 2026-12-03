@@ -7,7 +7,7 @@ const https = require('https');
 
 // cron-job.org API — create a free account at https://cron-job.org
 // and paste your API key here, OR we register anonymously via the public API
-const PING_URL = 'https://observant-api-zl49.onrender.com/health';
+const PING_URL = 'https://observant-api-vhun.onrender.com/health';
 
 function request(method, path, body, apiKey) {
   return new Promise((resolve, reject) => {

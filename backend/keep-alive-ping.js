@@ -7,7 +7,7 @@
  */
 const https = require('https');
 
-const PING_URL   = 'https://observant-api-zl49.onrender.com/health';
+const PING_URL   = 'https://observant-api-vhun.onrender.com/health';
 const CRON_API   = 'api.cron-job.org';
 const EMAIL      = 'arwase46@gmail.com';
 const PASSWORD   = 'ObservantPing2026!';

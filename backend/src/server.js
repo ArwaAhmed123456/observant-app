@@ -129,7 +129,7 @@ async function start() {
   // ── Keep-alive: ping /health every 4 minutes to prevent Render free-tier sleep ──
   const http = require('http');
   const https = require('https');
-  const SELF_URL = process.env.RENDER_EXTERNAL_URL || 'https://observant-api-zl49.onrender.com';
+  const SELF_URL = process.env.RENDER_EXTERNAL_URL || 'https://observant-api-vhun.onrender.com';
   setInterval(() => {
     const lib = SELF_URL.startsWith('https') ? https : http;
     lib.get(`${SELF_URL}/health`, res => {

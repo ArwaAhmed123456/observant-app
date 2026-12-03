@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import logo from './assets/logo.png';
 
-const API = (import.meta.env.VITE_API_URL || 'https://observant-api-zl49.onrender.com').replace(/\/$/, '');
+const API = (import.meta.env.VITE_API_URL || 'https://observant-api-vhun.onrender.com').replace(/\/$/, '');
 const pad = value => String(value).padStart(2, '0');
 const isoDay = date => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 const dateLabel = value => {

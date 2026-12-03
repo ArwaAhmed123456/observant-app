@@ -6,7 +6,7 @@ import UsersPage from './pages/UsersPage.jsx';
 import SitesPage from './pages/SitesPage.jsx';
 import SchedulesPage from './pages/SchedulesPage.jsx';
 
-const API = (import.meta.env.VITE_API_URL || 'https://observant-api-zl49.onrender.com').replace(/\/$/, '');
+const API = (import.meta.env.VITE_API_URL || 'https://observant-api-vhun.onrender.com').replace(/\/$/, '');
 const STORAGE_KEY = 'observant_admin_session';
 let refreshInFlight = null;
 const COLUMN_DEFS = [

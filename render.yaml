@@ -37,4 +37,4 @@ services:
         destination: /index.html
     envVars:
       - key: VITE_API_URL
-        value: https://observant-api-zl49.onrender.com
+        value: https://observant-api-vhun.onrender.com

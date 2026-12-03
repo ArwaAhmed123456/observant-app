@@ -12,7 +12,7 @@
       "distribution": "internal",
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://observant-api-zl49.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://observant-api-vhun.onrender.com"
       },
       "android": {
         "buildType": "apk"
@@ -21,7 +21,7 @@
     "simulator": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://observant-api-zl49.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://observant-api-vhun.onrender.com"
       },
       "ios": {
         "simulator": true
@@ -31,7 +31,7 @@
       "distribution": "internal",
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://observant-api-zl49.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://observant-api-vhun.onrender.com"
       },
       "android": {
         "buildType": "apk"
@@ -42,7 +42,7 @@
       "autoIncrement": true,
       "distribution": "store",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://observant-api-zl49.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://observant-api-vhun.onrender.com"
       },
       "android": {
         "buildType": "app-bundle"
@@ -56,7 +56,7 @@
       "autoIncrement": true,
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://observant-api-zl49.onrender.com"
+        "EXPO_PUBLIC_API_URL": "https://observant-api-vhun.onrender.com"
       },
       "ios": {
         "buildConfiguration": "Release"
