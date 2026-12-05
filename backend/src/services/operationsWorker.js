@@ -378,6 +378,21 @@ async function checkLateArrivals(now = new Date()) {
     });
     if (bookedLate) continue;
 
+    // If a manager already read or acknowledged a late alert for this shift, do not send repeat alerts
+    const shiftWindowStart = new Date(shiftStartAt.getTime() - 30 * 60 * 1000);
+    const acknowledgedLateAlert = await Alert.exists({
+      organisationId: roster.organisationId,
+      guardId: roster.guardId,
+      siteId: roster.siteId,
+      type: 'guard_not_arrived',
+      createdAt: { $gte: shiftWindowStart },
+      $or: [
+        { acknowledgedAt: { $ne: null } },
+        { 'readBy.0': { $exists: true } },
+      ],
+    });
+    if (acknowledgedLateAlert) continue;
+
     // Check if we already alerted the manager for this guard in the last 30 minutes
     const recentAlert = await Alert.findOne({
       organisationId: roster.organisationId,

@@ -283,6 +283,30 @@ export const NotificationsModal = ({ visible, onClose, onSelectAlert }) => {
                   </View>
                 )}
 
+                {selectedItem.type === 'guard_not_arrived' && isManager && (
+                  selectedItem.raw?.acknowledgedAt ? (
+                    <View style={[styles.detailSectionBox, styles.detailNoteBox]}>
+                      <Text style={styles.detailNoteTitle}>MANAGER RESPONSE RECORDED</Text>
+                      <Text style={styles.detailNoteText}>"{selectedItem.raw.acknowledgedNote || 'Okay, noted'}"</Text>
+                    </View>
+                  ) : (
+                    <TouchableOpacity
+                      style={[styles.backToListBtn, { backgroundColor: P.ok, marginBottom: 8 }]}
+                      onPress={async () => {
+                        try {
+                          await appContext?.acknowledgeAlert?.(selectedItem.id, 'Okay, noted');
+                          setSelectedItem(null);
+                        } catch (err) {
+                          Alert.alert('Could not record response', err.message || 'Please try again.');
+                        }
+                      }}
+                      activeOpacity={0.85}
+                    >
+                      <Text style={styles.backToListBtnTxt}>✓ Okay, Noted (Stop Repeat Alerts)</Text>
+                    </TouchableOpacity>
+                  )
+                )}
+
                 <TouchableOpacity style={styles.backToListBtn} onPress={() => setSelectedItem(null)} activeOpacity={0.85}>
                   <Text style={styles.backToListBtnTxt}>← Back to Notifications</Text>
                 </TouchableOpacity>

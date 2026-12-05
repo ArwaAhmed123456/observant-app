@@ -24,7 +24,7 @@ export function ManagerDashboardScreen({ navigation }) {
   const {
     currentUser, users, sites, logout, createUser, updateUser, deleteUser, createSite,
     shiftSessions, checkCalls, patrolSessions,
-    alerts, markAlertRead, markAllAlertsRead, getUnreadAlerts,
+    alerts, markAlertRead, markAllAlertsRead, acknowledgeAlert, getUnreadAlerts,
     addAlert, addManualCheckCall, addManualPatrol,
   } = useApp();
 
@@ -618,6 +618,29 @@ export function ManagerDashboardScreen({ navigation }) {
 
                   {/* Action Buttons */}
                   <View style={{ gap: 10, marginTop: 16 }}>
+                    {selectedAlert.type === 'guard_not_arrived' && (
+                      selectedAlert.acknowledgedAt ? (
+                        <View style={styles.alertNoteBox}>
+                          <Text style={styles.alertNoteLabel}>MANAGER RESPONSE RECORDED</Text>
+                          <Text style={styles.alertNoteContent}>"{selectedAlert.acknowledgedNote || 'Okay, noted'}"</Text>
+                        </View>
+                      ) : (
+                        <TouchableOpacity
+                          style={[styles.actionPrimaryBtn, { backgroundColor: COLORS.ok }]}
+                          onPress={async () => {
+                            try {
+                              await acknowledgeAlert(selectedAlert.id || selectedAlert._id, 'Okay, noted');
+                              setSelectedAlert(null);
+                            } catch (err) {
+                              Alert.alert('Could not record response', err.message || 'Please try again.');
+                            }
+                          }}
+                        >
+                          <Text style={styles.actionPrimaryTxt}>✓ Okay, Noted (Stop Repeat Alerts)</Text>
+                        </TouchableOpacity>
+                      )
+                    )}
+
                     {selectedAlert.guardId && (
                       <TouchableOpacity
                         style={styles.actionPrimaryBtn}

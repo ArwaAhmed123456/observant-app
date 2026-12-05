@@ -87,6 +87,20 @@ router.patch('/:id/read', authenticate, requireRole('manager','admin'),
   })
 );
 
+// ── Acknowledge / respond to one alert (e.g. "Okay, noted") ───────────────────
+router.patch('/:id/acknowledge', authenticate, requireRole('manager','admin'),
+  asyncHandler(async (req, res) => {
+    const note = String(req.body?.note || 'Okay, noted').trim().slice(0, 300) || 'Okay, noted';
+    const alert = await Alert.findOneAndUpdate(
+      { _id: req.params.id, organisationId: req.user.organisationId, ...(req.user.role === 'admin' ? {} : { managerIds: req.user._id }) },
+      { $set: { acknowledgedBy: req.user._id, acknowledgedAt: new Date(), acknowledgedNote: note }, $addToSet: { readBy: req.user._id } },
+      { new: true }
+    );
+    if (!alert) return res.status(404).json({ error: 'Alert not found' });
+    res.json({ alert });
+  })
+);
+
 // ── Mark all read ─────────────────────────────────────────────────────────────
 router.patch('/read-all', authenticate, requireRole('manager','admin'),
   asyncHandler(async (req, res) => {

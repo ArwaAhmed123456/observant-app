@@ -48,6 +48,11 @@ const alertSchema = new mongoose.Schema({
   // Read tracking per manager
   readBy: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
 
+  // Manager acknowledgement / response (e.g. "Okay, noted")
+  acknowledgedBy:   { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  acknowledgedAt:   { type: Date, default: null },
+  acknowledgedNote: { type: String, default: null },
+
   // FCM delivery status
   pushSent:  { type: Boolean, default: false },
   pushSentAt:{ type: Date, default: null },

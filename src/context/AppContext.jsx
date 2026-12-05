@@ -1999,6 +1999,31 @@ export function AppProvider({ children }) {
     setAlerts(updated);
   }, []);
 
+  const acknowledgeAlert = useCallback(async (alertId, note = 'Okay, noted') => {
+    const cleanNote = String(note || 'Okay, noted').trim() || 'Okay, noted';
+    const nowIso = new Date().toISOString();
+    if (API_ENABLED) {
+      const data = await apiPatch(`/api/alerts/${alertId}/acknowledge`, { note: cleanNote });
+      const updatedAlert = data?.alert;
+      setAlerts(previous => previous.map(alert => (
+        alert.id === alertId
+          ? {
+              ...alert,
+              read: true,
+              acknowledgedAt: updatedAlert?.acknowledgedAt || nowIso,
+              acknowledgedNote: updatedAlert?.acknowledgedNote || cleanNote,
+            }
+          : alert
+      )));
+      return updatedAlert;
+    }
+    const all = await load(KEYS.ALERTS) || [];
+    const updated = all.map(a => a.id === alertId ? { ...a, read: true, acknowledgedAt: nowIso, acknowledgedNote: cleanNote } : a);
+    await save(KEYS.ALERTS, updated);
+    setAlerts(updated);
+    return null;
+  }, []);
+
   // ─── Checkpoint config ────────────────────────────────────────────────────
   const saveCheckpoints = useCallback(async (newCheckpoints) => {
     if (API_ENABLED) {
@@ -2222,7 +2247,7 @@ export function AppProvider({ children }) {
     // Shift end
     shiftEndWarning, setShiftEndWarning,
     // Alerts
-    alerts, getUnreadAlerts, markAlertRead, markAllAlertsRead, addAlert,
+    alerts, getUnreadAlerts, markAlertRead, markAllAlertsRead, acknowledgeAlert, addAlert,
     // Rosters & Multi-shift
     rosters, rosterTemplates, publishRoster, respondToRoster, refreshRosters, saveRosterTemplate,
     deleteRosterTemplate, getWeekRosters, getGuardRoster, getGuardRosters, getGuardTodayShifts, getTodayRoster,
