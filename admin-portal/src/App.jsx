@@ -5,6 +5,7 @@ import OverviewPage from './pages/OverviewPage.jsx';
 import UsersPage from './pages/UsersPage.jsx';
 import SitesPage from './pages/SitesPage.jsx';
 import SchedulesPage from './pages/SchedulesPage.jsx';
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage.jsx';
 
 const API = (import.meta.env.VITE_API_URL || 'https://observant-api-vhun.onrender.com').replace(/\/$/, '');
 const STORAGE_KEY = 'observant_admin_session';
@@ -351,6 +352,9 @@ export default function App() {
       default: return { section: 'Operations / Reporting', title: 'Shift & Patrol Reports' };
     }
   };
+
+  // Privacy policy is publicly accessible without login
+  if (window.location.pathname === '/privacy') return <PrivacyPolicyPage />;
 
   if (!session?.accessToken) return (
     <main className="login-page min-h-screen flex items-center justify-center p-5">
