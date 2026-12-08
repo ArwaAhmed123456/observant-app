@@ -72,6 +72,17 @@ export default function PrivacyPolicyPage() {
         <p>To exercise these rights, contact us at <a href="mailto:privacy@observantsecurity.co.uk" style={{ color: '#0B192C' }}>privacy@observantsecurity.co.uk</a>.</p>
       </Section>
 
+      <Section title="6a. How to Request Data Deletion">
+        <p>To request deletion of your Observant account and associated data:</p>
+        <ol style={{ paddingLeft: 20 }}>
+          <li>Send an email to <a href="mailto:privacy@observantsecurity.co.uk" style={{ color: '#0B192C' }}>privacy@observantsecurity.co.uk</a> with the subject line <strong>"Data Deletion Request"</strong></li>
+          <li>Include your full name, email address, and badge number associated with your account</li>
+          <li>We will process your request within 30 days</li>
+        </ol>
+        <p><strong>What gets deleted:</strong> Your account profile, shift history, patrol records, check call logs, and incident reports.</p>
+        <p><strong>What may be retained:</strong> Records required for legal, insurance, or security compliance purposes may be retained for up to 12 months as required by UK security industry regulations.</p>
+      </Section>
+
       <Section title="7. Children's Privacy">
         <p>The App is intended for use by security professionals aged 18 and over. We do not knowingly collect data from individuals under 18.</p>
       </Section>
