@@ -90,7 +90,7 @@ export function GuardHomeScreen({ navigation }) {
   const todayKey    = getUKDayKey(now);
   const matchedTodayShift = todayShifts.find(s => String(s.siteId) === String(effectiveSiteId)) || todayShifts[0];
   const bookingWindow = getShiftBookingWindow(matchedTodayShift, now);
-  const shiftAccepted = !matchedTodayShift || matchedTodayShift.acceptanceStatus === 'accepted';
+  const shiftAccepted = !matchedTodayShift || matchedTodayShift.acceptanceStatus !== 'declined';
   const canBookOn = !!matchedTodayShift && shiftAccepted && !!bookingWindow && now >= bookingWindow.opensAt && now <= bookingWindow.endAt;
   const bookingHint = !matchedTodayShift
     ? 'No Duty Scheduled Today'
