@@ -338,8 +338,8 @@ export const NotificationsModal = ({ visible, onClose, onSelectAlert }) => {
                   <Text style={styles.backToListBtnTxt}>← Back to Notifications</Text>
                 </TouchableOpacity>
 
-                {/* Got it / Cancel in detail view */}
-                {selectedItem && (
+                {/* Got it / Cancel in detail view — managers only */}
+                {selectedItem && isManager && (
                   <View style={styles.detailActionRow}>
                     <TouchableOpacity
                       style={[styles.gotItBtn, { flex: 1, paddingVertical: 13 }]}
@@ -413,28 +413,30 @@ export const NotificationsModal = ({ visible, onClose, onSelectAlert }) => {
                           )}
                         </View>
                       )}
-                      {/* Got it / Cancel action buttons */}
-                      <View style={styles.actionRow}>
-                        <TouchableOpacity
-                          style={styles.gotItBtn}
-                          onPress={(e) => handleGotIt(n, e)}
-                          disabled={dismissing === n.id}
-                          activeOpacity={0.8}
-                        >
-                          {dismissing === n.id
-                            ? <ActivityIndicator size="small" color="#FFFFFF" />
-                            : <Text style={styles.gotItTxt}>✓ Got it</Text>
-                          }
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                          style={styles.cancelBtn}
-                          onPress={(e) => handleCancel(n, e)}
-                          disabled={dismissing === n.id}
-                          activeOpacity={0.8}
-                        >
-                          <Text style={styles.cancelTxt}>✕ Cancel</Text>
-                        </TouchableOpacity>
-                      </View>
+                      {/* Got it / Cancel action buttons — managers only */}
+                      {isManager && (
+                        <View style={styles.actionRow}>
+                          <TouchableOpacity
+                            style={styles.gotItBtn}
+                            onPress={(e) => handleGotIt(n, e)}
+                            disabled={dismissing === n.id}
+                            activeOpacity={0.8}
+                          >
+                            {dismissing === n.id
+                              ? <ActivityIndicator size="small" color="#FFFFFF" />
+                              : <Text style={styles.gotItTxt}>✓ Got it</Text>
+                            }
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            style={styles.cancelBtn}
+                            onPress={(e) => handleCancel(n, e)}
+                            disabled={dismissing === n.id}
+                            activeOpacity={0.8}
+                          >
+                            <Text style={styles.cancelTxt}>✕ Cancel</Text>
+                          </TouchableOpacity>
+                        </View>
+                      )}
                     </View>
                     {!n.read && <View style={styles.unreadDot} />}
                   </TouchableOpacity>
