@@ -39,6 +39,8 @@ router.get('/', authenticate, requireRole('manager','admin'),
       filter.siteId = siteId;
     }
     if (read === 'true')  filter.readBy = req.user._id;
+    // By default exclude alerts already read/dismissed by this manager
+    if (read !== 'true' && read !== 'false') filter.readBy = { $ne: req.user._id };
     if (read === 'false') filter.readBy = { $ne: req.user._id };
 
     const [alerts, total] = await Promise.all([

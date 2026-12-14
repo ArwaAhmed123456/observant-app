@@ -296,22 +296,15 @@ export function AppProvider({ children }) {
           setActivePatrol(null);
           setPatrolCaptures([]);
         }
-        // Merge incoming alerts with existing read state so already-acknowledged
-        // alerts never re-surface as unread after a poll refresh
-        const existingReadIds = new Set(
-          (alerts.alerts || [])
-            .filter(a => a.isRead)
-            .map(a => String(a._id || a.id))
-        );
         setAlerts(previous => {
-          const prevReadIds = new Set(previous.filter(a => a.read).map(a => String(a.id)));
-          return (alerts.alerts || []).map(alert => ({
-            ...normalizeAlert(alert),
-            read: !!alert.isRead || prevReadIds.has(String(alert._id || alert.id)),
-          }));
+          // Keep any alerts already dismissed (read) locally — don't re-add them from server
+          const dismissedIds = new Set(previous.filter(a => a.read).map(a => a.id));
+          const incoming = (alerts.alerts || []).map(alert => ({ ...normalizeAlert(alert), read: !!alert.isRead }));
+          const filtered = incoming.filter(a => !dismissedIds.has(a.id));
+          // Merge: keep dismissed ones out, update the rest
+          return filtered;
         });
         if (checkpointsResult.checkpoints?.length) setCheckpoints(checkpointsResult.checkpoints);
-
         const promptList = prompts.logs || [];
         setRandomPromptLogs(promptList.map(prompt => ({ ...prompt, id: idOf(prompt), guardId: idOf(prompt.guardId), sessionId: idOf(prompt.shiftSessionId) })));
         if (currentUser.role === 'guard') setAntiIdlePrompt(promptList.some(prompt =>
@@ -2013,6 +2006,17 @@ export function AppProvider({ children }) {
     setAlerts(updated);
   }, []);
 
+  // Dismiss: marks as read on server AND removes from local state so it never re-appears
+  const dismissAlert = useCallback(async (alertId) => {
+    setAlerts(previous => previous.filter(alert => alert.id !== alertId));
+    if (API_ENABLED) {
+      await apiPatch(`/api/alerts/${alertId}/read`, {}).catch(() => {});
+    } else {
+      const all = await load(KEYS.ALERTS) || [];
+      await save(KEYS.ALERTS, all.filter(a => a.id !== alertId));
+    }
+  }, []);
+
   const acknowledgeAlert = useCallback(async (alertId, note = 'Okay, noted') => {
     const cleanNote = String(note || 'Okay, noted').trim() || 'Okay, noted';
     const nowIso = new Date().toISOString();
@@ -2261,7 +2265,7 @@ export function AppProvider({ children }) {
     // Shift end
     shiftEndWarning, setShiftEndWarning,
     // Alerts
-    alerts, getUnreadAlerts, markAlertRead, markAllAlertsRead, acknowledgeAlert, addAlert,
+    alerts, getUnreadAlerts, markAlertRead, markAllAlertsRead, acknowledgeAlert, dismissAlert, addAlert,
     // Rosters & Multi-shift
     rosters, rosterTemplates, publishRoster, respondToRoster, refreshRosters, saveRosterTemplate,
     deleteRosterTemplate, getWeekRosters, getGuardRoster, getGuardRosters, getGuardTodayShifts, getTodayRoster,

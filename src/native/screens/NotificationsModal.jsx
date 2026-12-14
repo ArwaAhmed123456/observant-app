@@ -18,7 +18,6 @@ import { useApp } from '../../context/AppContext';
 import { authorizedImageSource } from '../../services/api';
 
 export const NotificationsModal = ({ visible, onClose, onSelectAlert }) => {
-  // Uses AppContext only — SecurityContext is the web/demo provider and is not mounted in the native app
   const appContext = useApp();
   const securityContext = null;
 
@@ -29,6 +28,7 @@ export const NotificationsModal = ({ visible, onClose, onSelectAlert }) => {
   const [showSettings, setShowSettings] = useState(false);
   const [savingPreference, setSavingPreference] = useState(null);
   const [emailDeliveryConfigured, setEmailDeliveryConfigured] = useState(null);
+  const [dismissing, setDismissing] = useState(null); // tracks which alert is being dismissed
   const isManager = ['manager', 'admin', 'superadmin'].includes(appContext?.currentUser?.role);
   const selectedIsPatrol = Boolean(selectedItem?.type?.startsWith('patrol_'));
   const preferences = {
@@ -77,11 +77,38 @@ export const NotificationsModal = ({ visible, onClose, onSelectAlert }) => {
       }));
 
   const handleMarkAllRead = () => {
-    if (appContext?.markAllAlertsRead) {
-      appContext.markAllAlertsRead();
-    }
+    if (appContext?.markAllAlertsRead) appContext.markAllAlertsRead();
     if (securityContext?.setNotifications) {
       securityContext.setNotifications(prev => prev.map(n => ({ ...n, read: true })));
+    }
+  };
+
+  // "Got it" — acknowledge + remove from inbox permanently
+  const handleGotIt = async (item, e) => {
+    if (e?.stopPropagation) e.stopPropagation();
+    if (dismissing === item.id) return;
+    setDismissing(item.id);
+    try {
+      await appContext?.acknowledgeAlert?.(item.id, 'Got it');
+      await appContext?.dismissAlert?.(item.id);
+      if (selectedItem?.id === item.id) setSelectedItem(null);
+    } catch (_) {
+      appContext?.dismissAlert?.(item.id);
+    } finally {
+      setDismissing(null);
+    }
+  };
+
+  // "Cancel" — dismiss without acknowledgement, removes from inbox
+  const handleCancel = async (item, e) => {
+    if (e?.stopPropagation) e.stopPropagation();
+    if (dismissing === item.id) return;
+    setDismissing(item.id);
+    try {
+      await appContext?.dismissAlert?.(item.id);
+      if (selectedItem?.id === item.id) setSelectedItem(null);
+    } catch (_) {} finally {
+      setDismissing(null);
     }
   };
 
@@ -283,45 +310,58 @@ export const NotificationsModal = ({ visible, onClose, onSelectAlert }) => {
                   </View>
                 )}
 
-                {isManager && (
+                {selectedItem.type === 'guard_not_arrived' && isManager && (
                   selectedItem.raw?.acknowledgedAt ? (
                     <View style={[styles.detailSectionBox, styles.detailNoteBox]}>
-                      <Text style={styles.detailNoteTitle}>✓ ACKNOWLEDGED</Text>
-                      <Text style={styles.detailNoteText}>"{selectedItem.raw.acknowledgedNote || 'Got it'}"</Text>
+                      <Text style={styles.detailNoteTitle}>MANAGER RESPONSE RECORDED</Text>
+                      <Text style={styles.detailNoteText}>"{selectedItem.raw.acknowledgedNote || 'Okay, noted'}"</Text>
                     </View>
                   ) : (
-                    <View style={styles.detailActionRow}>
-                      <TouchableOpacity
-                        style={[styles.detailActionBtn, styles.detailGotItBtn]}
-                        onPress={async () => {
-                          try {
-                            await appContext?.acknowledgeAlert?.(selectedItem.id, 'Got it');
-                            setSelectedItem(null);
-                          } catch (err) {
-                            Alert.alert('Could not acknowledge', err.message || 'Please try again.');
-                          }
-                        }}
-                        activeOpacity={0.85}
-                      >
-                        <Text style={styles.detailGotItBtnTxt}>✓ Got it</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={[styles.detailActionBtn, styles.detailCancelBtn]}
-                        onPress={() => {
-                          appContext?.markAlertRead?.(selectedItem.id);
+                    <TouchableOpacity
+                      style={[styles.backToListBtn, { backgroundColor: P.ok, marginBottom: 8 }]}
+                      onPress={async () => {
+                        try {
+                          await appContext?.acknowledgeAlert?.(selectedItem.id, 'Okay, noted');
                           setSelectedItem(null);
-                        }}
-                        activeOpacity={0.85}
-                      >
-                        <Text style={styles.detailCancelBtnTxt}>Cancel</Text>
-                      </TouchableOpacity>
-                    </View>
+                        } catch (err) {
+                          Alert.alert('Could not record response', err.message || 'Please try again.');
+                        }
+                      }}
+                      activeOpacity={0.85}
+                    >
+                      <Text style={styles.backToListBtnTxt}>✓ Okay, Noted (Stop Repeat Alerts)</Text>
+                    </TouchableOpacity>
                   )
                 )}
 
                 <TouchableOpacity style={styles.backToListBtn} onPress={() => setSelectedItem(null)} activeOpacity={0.85}>
                   <Text style={styles.backToListBtnTxt}>← Back to Notifications</Text>
                 </TouchableOpacity>
+
+                {/* Got it / Cancel in detail view */}
+                {selectedItem && (
+                  <View style={styles.detailActionRow}>
+                    <TouchableOpacity
+                      style={[styles.gotItBtn, { flex: 1, paddingVertical: 13 }]}
+                      onPress={() => handleGotIt(selectedItem)}
+                      disabled={dismissing === selectedItem.id}
+                      activeOpacity={0.85}
+                    >
+                      {dismissing === selectedItem.id
+                        ? <ActivityIndicator size="small" color="#FFFFFF" />
+                        : <Text style={styles.gotItTxt}>✓ Got it</Text>
+                      }
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.cancelBtn, { flex: 1, paddingVertical: 13 }]}
+                      onPress={() => handleCancel(selectedItem)}
+                      disabled={dismissing === selectedItem.id}
+                      activeOpacity={0.85}
+                    >
+                      <Text style={styles.cancelTxt}>✕ Cancel</Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
               </View>
             </ScrollView>
           ) : (
@@ -373,38 +413,30 @@ export const NotificationsModal = ({ visible, onClose, onSelectAlert }) => {
                           )}
                         </View>
                       )}
-                      {/* Got it / Cancel action buttons on unread alerts */}
-                      {!n.read && isManager && (
-                        <View style={styles.actionBtnRow}>
-                          <TouchableOpacity
-                            style={styles.gotItBtn}
-                            onPress={async (e) => {
-                              e.stopPropagation?.();
-                              try {
-                                await appContext?.acknowledgeAlert?.(n.id, 'Got it');
-                              } catch (_) {
-                                appContext?.markAlertRead?.(n.id);
-                              }
-                            }}
-                            activeOpacity={0.8}
-                          >
-                            <Text style={styles.gotItBtnTxt}>✓ Got it</Text>
-                          </TouchableOpacity>
-                          <TouchableOpacity
-                            style={styles.cancelBtn}
-                            onPress={(e) => {
-                              e.stopPropagation?.();
-                              appContext?.markAlertRead?.(n.id);
-                            }}
-                            activeOpacity={0.8}
-                          >
-                            <Text style={styles.cancelBtnTxt}>Cancel</Text>
-                          </TouchableOpacity>
-                        </View>
-                      )}
+                      {/* Got it / Cancel action buttons */}
+                      <View style={styles.actionRow}>
+                        <TouchableOpacity
+                          style={styles.gotItBtn}
+                          onPress={(e) => handleGotIt(n, e)}
+                          disabled={dismissing === n.id}
+                          activeOpacity={0.8}
+                        >
+                          {dismissing === n.id
+                            ? <ActivityIndicator size="small" color="#FFFFFF" />
+                            : <Text style={styles.gotItTxt}>✓ Got it</Text>
+                          }
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={styles.cancelBtn}
+                          onPress={(e) => handleCancel(n, e)}
+                          disabled={dismissing === n.id}
+                          activeOpacity={0.8}
+                        >
+                          <Text style={styles.cancelTxt}>✕ Cancel</Text>
+                        </TouchableOpacity>
+                      </View>
                     </View>
-                    {n.read ? null : <View style={styles.unreadDot} />}
-                    {n.read && <ChevronRight size={15} color={P.t3} style={{ alignSelf: 'center', marginLeft: 4 }} />}
+                    {!n.read && <View style={styles.unreadDot} />}
                   </TouchableOpacity>
                 ))
               )}
@@ -664,6 +696,44 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(27,79,190,0.3)',
     borderWidth: 1,
   },
+  actionRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 10,
+  },
+  gotItBtn: {
+    flex: 1,
+    backgroundColor: '#16A34A',
+    borderRadius: BR.sm,
+    paddingVertical: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gotItTxt: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  cancelBtn: {
+    flex: 1,
+    backgroundColor: P.bg2,
+    borderRadius: BR.sm,
+    paddingVertical: 7,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: P.b2,
+  },
+  cancelTxt: {
+    color: P.t2,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  detailActionRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 10,
+  },
   detailCard: {
     paddingVertical: 4,
   },
@@ -889,67 +959,5 @@ const styles = StyleSheet.create({
     width: '100%',
     height: 380,
     borderRadius: BR.lg,
-  },
-  // Got it / Cancel buttons on list items
-  actionBtnRow: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 8,
-  },
-  gotItBtn: {
-    flex: 1,
-    backgroundColor: '#16a34a',
-    borderRadius: BR.sm,
-    paddingVertical: 7,
-    alignItems: 'center',
-  },
-  gotItBtnTxt: {
-    color: '#fff',
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  cancelBtn: {
-    flex: 1,
-    backgroundColor: P.bg2,
-    borderWidth: 1,
-    borderColor: P.b2,
-    borderRadius: BR.sm,
-    paddingVertical: 7,
-    alignItems: 'center',
-  },
-  cancelBtnTxt: {
-    color: P.t2,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  // Got it / Cancel in detail view
-  detailActionRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginBottom: 10,
-  },
-  detailActionBtn: {
-    flex: 1,
-    borderRadius: BR.md,
-    paddingVertical: 13,
-    alignItems: 'center',
-  },
-  detailGotItBtn: {
-    backgroundColor: '#16a34a',
-  },
-  detailGotItBtnTxt: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  detailCancelBtn: {
-    backgroundColor: P.bg2,
-    borderWidth: 1.5,
-    borderColor: P.b2,
-  },
-  detailCancelBtnTxt: {
-    color: P.t2,
-    fontSize: 14,
-    fontWeight: '700',
   },
 });
