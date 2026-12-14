@@ -296,8 +296,22 @@ export function AppProvider({ children }) {
           setActivePatrol(null);
           setPatrolCaptures([]);
         }
-        setAlerts((alerts.alerts || []).map(alert => ({ ...normalizeAlert(alert), read: !!alert.isRead })));
+        // Merge incoming alerts with existing read state so already-acknowledged
+        // alerts never re-surface as unread after a poll refresh
+        const existingReadIds = new Set(
+          (alerts.alerts || [])
+            .filter(a => a.isRead)
+            .map(a => String(a._id || a.id))
+        );
+        setAlerts(previous => {
+          const prevReadIds = new Set(previous.filter(a => a.read).map(a => String(a.id)));
+          return (alerts.alerts || []).map(alert => ({
+            ...normalizeAlert(alert),
+            read: !!alert.isRead || prevReadIds.has(String(alert._id || alert.id)),
+          }));
+        });
         if (checkpointsResult.checkpoints?.length) setCheckpoints(checkpointsResult.checkpoints);
+
         const promptList = prompts.logs || [];
         setRandomPromptLogs(promptList.map(prompt => ({ ...prompt, id: idOf(prompt), guardId: idOf(prompt.guardId), sessionId: idOf(prompt.shiftSessionId) })));
         if (currentUser.role === 'guard') setAntiIdlePrompt(promptList.some(prompt =>

@@ -8,9 +8,7 @@ export const NotificationToast = () => {
   // Auto dismiss guard toast after 5s
   useEffect(() => {
     if (guardToast) {
-      const timer = setTimeout(() => {
-        setGuardToast(null);
-      }, 5000);
+      const timer = setTimeout(() => setGuardToast(null), 5000);
       return () => clearTimeout(timer);
     }
   }, [guardToast, setGuardToast]);
@@ -32,20 +30,52 @@ export const NotificationToast = () => {
               </div>
             </div>
           </div>
-          <button
-            onClick={() => setManagerAlert(null)}
-            style={{
-              background: 'rgba(0,0,0,0.3)',
-              color: '#fff',
-              padding: '6px 12px',
-              borderRadius: '6px',
-              fontSize: '11px',
-              fontWeight: '700',
-              border: '1px solid rgba(255,255,255,0.2)'
-            }}
-          >
-            Acknowledge
-          </button>
+          <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+            <button
+              onClick={() => {
+                // "Got it" — acknowledge and persist dismissal
+                if (managerAlert.id && managerAlert.onAcknowledge) {
+                  managerAlert.onAcknowledge(managerAlert.id, 'Got it');
+                }
+                setManagerAlert(null);
+              }}
+              style={{
+                background: '#16a34a',
+                color: '#fff',
+                padding: '6px 14px',
+                borderRadius: '6px',
+                fontSize: '11px',
+                fontWeight: '700',
+                border: 'none',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              ✓ Got it
+            </button>
+            <button
+              onClick={() => {
+                // "Cancel" — dismiss without acknowledgement
+                if (managerAlert.id && managerAlert.onDismiss) {
+                  managerAlert.onDismiss(managerAlert.id);
+                }
+                setManagerAlert(null);
+              }}
+              style={{
+                background: 'rgba(0,0,0,0.3)',
+                color: '#fff',
+                padding: '6px 12px',
+                borderRadius: '6px',
+                fontSize: '11px',
+                fontWeight: '700',
+                border: '1px solid rgba(255,255,255,0.2)',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              Cancel
+            </button>
+          </div>
         </div>
       )}
 
