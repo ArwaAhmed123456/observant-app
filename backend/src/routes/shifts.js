@@ -48,7 +48,8 @@ router.post('/book-on',
     if (!targetSiteId) {
       return res.status(400).json({ error: 'No site specified for book on.' });
     }
-    if (![req.user.siteId, ...(req.user.assignedSiteIds || [])].some(id => String(id) === String(targetSiteId))) return res.status(403).json({ error: 'You are not assigned to this site.' });
+    const assignedSite = [req.user.siteId, ...(req.user.assignedSiteIds || [])]
+      .some(id => String(id) === String(targetSiteId));
 
     const site = await Site.findById(targetSiteId);
     if (!site) return res.status(404).json({ error: 'Site not found.' });
@@ -105,6 +106,11 @@ router.post('/book-on',
       }).sort({ weekStartDate: -1 });
     }
 
+    // A published roster is also a valid site assignment. Some existing guard
+    // accounts have a roster at a site that is missing from their profile's
+    // assignedSiteIds, which otherwise blocks book-on before roster lookup.
+    if (!assignedSite && !roster) return res.status(403).json({ error: 'You are not assigned to this site.' });
+
     const todayShift = roster?.days?.[dayKey(now)];
     const scheduledStart = todayShift?.start || null;
     const scheduledEnd = todayShift?.end || null;
@@ -112,13 +118,6 @@ router.post('/book-on',
     if (!roster || !scheduledStart || !scheduledEnd) {
       return res.status(409).json({ error: 'No duty is scheduled for you at this site today.', code: 'NO_DUTY_SCHEDULED' });
     }
-    if (roster.acceptanceStatus === 'declined') {
-      return res.status(409).json({ error: 'You declined this shift. Contact your manager to arrange duty.', code: 'SHIFT_DECLINED' });
-    }
-    if (roster.acceptanceStatus !== 'accepted') {
-      return res.status(409).json({ error: 'Accept this shift in My Schedule before booking on.', code: 'SHIFT_NOT_ACCEPTED' });
-    }
-
     const shiftStartAt = parseTimeOnDate(scheduledStart, now);
     const opensAt = new Date(shiftStartAt.getTime() - 15 * 60 * 1000);
     const shiftEndAt = calculateShiftEndDateTime(scheduledStart, scheduledEnd, now);

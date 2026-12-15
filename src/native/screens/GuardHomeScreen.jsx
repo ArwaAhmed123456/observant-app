@@ -90,17 +90,12 @@ export function GuardHomeScreen({ navigation }) {
   const todayKey    = getUKDayKey(now);
   const matchedTodayShift = todayShifts.find(s => String(s.siteId) === String(effectiveSiteId)) || todayShifts[0];
   const bookingWindow = getShiftBookingWindow(matchedTodayShift, now);
-  const shiftAccepted = !matchedTodayShift || matchedTodayShift.acceptanceStatus !== 'declined';
-  const canBookOn = !!matchedTodayShift && shiftAccepted && !!bookingWindow && now >= bookingWindow.opensAt && now <= bookingWindow.endAt;
+  const canBookOn = !!matchedTodayShift && !!bookingWindow && now >= bookingWindow.opensAt && now <= bookingWindow.endAt;
   const bookingHint = !matchedTodayShift
     ? 'No Duty Scheduled Today'
-    : matchedTodayShift.acceptanceStatus === 'declined'
-      ? 'You declined this shift. Contact your manager.'
-      : !shiftAccepted
-        ? 'Accept this shift in My Schedule before booking on.'
-        : now < bookingWindow.opensAt
-          ? `Book-on available at ${bookingWindow.opensAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} (15 minutes before shift)`
-          : now > bookingWindow.endAt ? 'This shift has ended. Contact your manager.' : '';
+    : now < bookingWindow.opensAt
+      ? `Book-on available at ${bookingWindow.opensAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} (15 minutes before shift)`
+      : now > bookingWindow.endAt ? 'This shift has ended. Contact your manager.' : '';
   const shiftToday = matchedTodayShift
     ? { start: matchedTodayShift.start, end: matchedTodayShift.end }
     : (() => {
@@ -219,11 +214,26 @@ export function GuardHomeScreen({ navigation }) {
       try {
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status === 'granted') {
-          const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+          const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High, timeInterval: 5000 });
           coords = { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
+        } else {
+          Alert.alert(
+            'Location Permission Required',
+            'Observant needs your location to verify you are on site before booking on. Please enable location access in your phone Settings.',
+            [{ text: 'OK' }]
+          );
+          setBookingLoading(false);
+          return;
         }
       } catch (locErr) {
         console.warn('[GuardHome] Location fetch error:', locErr.message);
+        Alert.alert(
+          'Could Not Get Location',
+          'Unable to determine your GPS location. Please ensure location services are enabled and try again.',
+          [{ text: 'OK' }]
+        );
+        setBookingLoading(false);
+        return;
       }
 
       const currentSite = sites?.find(s => String(s.id || s._id) === String(effectiveSiteId));
